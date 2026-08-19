@@ -74,7 +74,7 @@ namespace quda
   */
   void ApplyWilson(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in, const GaugeField &U,
                    double kappa, cvector_ref<const ColorSpinorField> &x, int parity, bool dagger,
-                   const int *comm_override, TimeProfile &profile);
+                   const int *comm_override, TimeProfile &profile, double spatial_hopping = 1.0);
 
   /**
      @brief Driver for applying the Wilson stencil with distance preconditioning
@@ -102,7 +102,7 @@ namespace quda
   void ApplyWilsonDistance(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                            const GaugeField &U, double kappa, double alpha0, int t0,
                            cvector_ref<const ColorSpinorField> &x, int parity, bool dagger, const int *comm_override,
-                           TimeProfile &profile);
+                           TimeProfile &profile, double spatial_hopping = 1.0);
 
   /**
      @brief Driver for applying the Wilson-clover stencil
@@ -128,7 +128,8 @@ namespace quda
   */
   void ApplyWilsonClover(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                          const GaugeField &U, const CloverField &A, double kappa, cvector_ref<const ColorSpinorField> &x,
-                         int parity, bool dagger, const int *comm_override, TimeProfile &profile);
+                         int parity, bool dagger, const int *comm_override, TimeProfile &profile,
+                         double spatial_hopping = 1.0, double spatial_wilson = 1.0, double temporal_wilson = 1.0);
 
   /**
      @brief Driver for applying the Wilson-clover stencil with distance preconditioning
@@ -156,7 +157,8 @@ namespace quda
   void ApplyWilsonCloverDistance(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                                  const GaugeField &U, const CloverField &A, double kappa, double alpha0, int t0,
                                  cvector_ref<const ColorSpinorField> &x, int parity, bool dagger,
-                                 const int *comm_override, TimeProfile &profile);
+                                 const int *comm_override, TimeProfile &profile, double spatial_hopping = 1.0,
+                                 double spatial_wilson = 1.0, double temporal_wilson = 1.0);
 
   /**
        @brief Driver for applying the Wilson-clover stencil
@@ -226,7 +228,9 @@ namespace quda
   void ApplyWilsonCloverPreconditioned(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                                        const GaugeField &U, const CloverField &A, double kappa,
                                        cvector_ref<const ColorSpinorField> &x, int parity, bool dagger,
-                                       const int *comm_override, TimeProfile &profile);
+                                       const int *comm_override, TimeProfile &profile,
+                                       double spatial_hopping = 1.0, double spatial_wilson = 1.0,
+                                       double temporal_wilson = 1.0);
 
   /**
      @brief Driver for applying the Wilson-clover with twist for Hasenbusch
@@ -329,7 +333,9 @@ namespace quda
                                                cvector_ref<const ColorSpinorField> &in, const GaugeField &U,
                                                const CloverField &A, double kappa, double alpha0, int t0,
                                                cvector_ref<const ColorSpinorField> &x, int parity, bool dagger,
-                                               const int *comm_override, TimeProfile &profile);
+                                               const int *comm_override, TimeProfile &profile,
+                                               double spatial_hopping = 1.0, double spatial_wilson = 1.0,
+                                               double temporal_wilson = 1.0);
 
   /**
      @brief Driver for applying the twisted-mass stencil

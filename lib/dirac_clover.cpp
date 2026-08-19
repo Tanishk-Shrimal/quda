@@ -41,9 +41,10 @@ namespace quda {
 
     if (useDistancePC()) {
       ApplyWilsonCloverDistance(out, in, *gauge, *clover, k, distance_pc_alpha0, distance_pc_t0, x, parity, dagger,
-                                commDim.data, profile);
+                                commDim.data, profile, spatial_hopping, spatial_wilson, temporal_wilson);
     } else {
-      ApplyWilsonClover(out, in, *gauge, *clover, k, x, parity, dagger, commDim.data, profile);
+      ApplyWilsonClover(out, in, *gauge, *clover, k, x, parity, dagger, commDim.data, profile, spatial_hopping,
+                        spatial_wilson, temporal_wilson);
     }
   }
 
@@ -59,9 +60,11 @@ namespace quda {
   {
     if (useDistancePC()) {
       ApplyWilsonCloverDistance(out, in, *gauge, *clover, -kappa, distance_pc_alpha0, distance_pc_t0, in,
-                                QUDA_INVALID_PARITY, dagger, commDim.data, profile);
+                                QUDA_INVALID_PARITY, dagger, commDim.data, profile, spatial_hopping, spatial_wilson,
+                                temporal_wilson);
     } else {
-      ApplyWilsonClover(out, in, *gauge, *clover, -kappa, in, QUDA_INVALID_PARITY, dagger, commDim.data, profile);
+      ApplyWilsonClover(out, in, *gauge, *clover, -kappa, in, QUDA_INVALID_PARITY, dagger, commDim.data, profile,
+                        spatial_hopping, spatial_wilson, temporal_wilson);
     }
   }
 
@@ -149,9 +152,11 @@ namespace quda {
 
     if (useDistancePC()) {
       ApplyWilsonCloverPreconditionedDistance(out, in, *gauge, *clover, 0.0, distance_pc_alpha0, distance_pc_t0, in,
-                                              parity, dagger, commDim.data, profile);
+                                              parity, dagger, commDim.data, profile, spatial_hopping, spatial_wilson,
+                                              temporal_wilson);
     } else {
-      ApplyWilsonCloverPreconditioned(out, in, *gauge, *clover, 0.0, in, parity, dagger, commDim.data, profile);
+      ApplyWilsonCloverPreconditioned(out, in, *gauge, *clover, 0.0, in, parity, dagger, commDim.data, profile,
+                                      spatial_hopping, spatial_wilson, temporal_wilson);
     }
   }
 
@@ -164,9 +169,11 @@ namespace quda {
 
     if (useDistancePC()) {
       ApplyWilsonCloverPreconditionedDistance(out, in, *gauge, *clover, k, distance_pc_alpha0, distance_pc_t0, x,
-                                              parity, dagger, commDim.data, profile);
+                                              parity, dagger, commDim.data, profile, spatial_hopping, spatial_wilson,
+                                              temporal_wilson);
     } else {
-      ApplyWilsonCloverPreconditioned(out, in, *gauge, *clover, k, x, parity, dagger, commDim.data, profile);
+      ApplyWilsonCloverPreconditioned(out, in, *gauge, *clover, k, x, parity, dagger, commDim.data, profile,
+                                      spatial_hopping, spatial_wilson, temporal_wilson);
     }
   }
 

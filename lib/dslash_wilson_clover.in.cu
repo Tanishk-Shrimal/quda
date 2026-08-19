@@ -15,10 +15,18 @@ namespace quda
   using Float = precision_type_mapper<precision>::type;
 
   template struct WilsonCloverApply<Float, nColor, DDArg, ReconstructWilson::recon[reconI]>;
+  template struct WilsonCloverRHQApply<Float, nColor, DDArg, ReconstructWilson::recon[reconI]>;
 
   template WilsonCloverApply<Float, nColor, DDArg, ReconstructWilson::recon[reconI]>::WilsonCloverApply(
     cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in, cvector_ref<const ColorSpinorField> &x,
     const GaugeField &U, const CloverField &A, double a, double alpha0, int t0, int parity, bool dagger,
-    const int *comm_override, DistanceType<false>, TimeProfile &profile);
+    const int *comm_override, DistanceType<false>, TimeProfile &profile, double spatial_hopping,
+    double spatial_wilson, double temporal_wilson);
+
+  template WilsonCloverRHQApply<Float, nColor, DDArg, ReconstructWilson::recon[reconI]>::WilsonCloverRHQApply(
+    cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in, cvector_ref<const ColorSpinorField> &x,
+    const GaugeField &U, const CloverField &A, double a, double alpha0, int t0, int parity, bool dagger,
+    const int *comm_override, DistanceType<false>, TimeProfile &profile, double spatial_hopping,
+    double spatial_wilson, double temporal_wilson);
 
 } // namespace quda

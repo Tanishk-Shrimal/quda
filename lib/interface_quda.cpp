@@ -964,9 +964,10 @@ void loadCloverQuda(void *h_clover, void *h_clovinv, QudaInvertParam *inv_param)
 
   if (!h_clover || inv_param->compute_clover) {
     device_calc = true;
-    if (inv_param->clover_coeff == 0.0 && inv_param->clover_csw == 0.0)
+    if (inv_param->clover_coeff == 0.0 && inv_param->clover_csw == 0.0 && inv_param->clover_coeff_E == 0.0
+        && inv_param->clover_coeff_B == 0.0)
       errorQuda("neither clover coefficient nor Csw set");
-    if (gaugePrecise->Anisotropy() != 1.0) errorQuda("cannot compute anisotropic clover field");
+    // if (gaugePrecise->Anisotropy() != 1.0) errorQuda("cannot compute anisotropic clover field"); // Anisotropic clover supported
   }
   if (!h_clover && !device_calc) errorQuda("Uninverted clover term not loaded");
 
@@ -995,9 +996,12 @@ void loadCloverQuda(void *h_clover, void *h_clovinv, QudaInvertParam *inv_param)
   // If either of the clover params have changed, trigger a recompute
   double csw_old = cloverPrecise ? cloverPrecise->Csw() : 0.0;
   double coeff_old = cloverPrecise ? cloverPrecise->Coeff() : 0.0;
+  double coeff_E_old = cloverPrecise ? cloverPrecise->CoeffE() : 0.0;
+  double coeff_B_old = cloverPrecise ? cloverPrecise->CoeffB() : 0.0;
   double rho_old = cloverPrecise ? cloverPrecise->Rho() : 0.0;
   double mu2_old = cloverPrecise ? cloverPrecise->Mu2() : 0.0;
-  if (!cloverPrecise || invalidate_clover || inv_param->clover_coeff != coeff_old || inv_param->clover_csw != csw_old
+  if (!cloverPrecise || invalidate_clover || inv_param->clover_coeff != coeff_old
+      || inv_param->clover_coeff_E != coeff_E_old || inv_param->clover_coeff_B != coeff_B_old
       || inv_param->clover_csw != csw_old || inv_param->clover_rho != rho_old
       || 4 * inv_param->kappa * inv_param->kappa * inv_param->mu * inv_param->mu != mu2_old)
     clover_update = true;
@@ -1702,6 +1706,9 @@ namespace quda {
     diracParam.clover = cloverPrecise;
     diracParam.kappa = kappa;
     diracParam.mass = inv_param->mass;
+    diracParam.spatial_hopping = inv_param->nu;
+    diracParam.spatial_wilson = inv_param->use_rhq_coefficients ? inv_param->spatial_wilson : inv_param->nu;
+    diracParam.temporal_wilson = inv_param->use_rhq_coefficients ? inv_param->temporal_wilson : 1.0;
     diracParam.m5 = inv_param->m5;
     diracParam.mu = inv_param->mu;
     diracParam.tm_rho = inv_param->tm_rho;
@@ -3368,9 +3375,10 @@ void UpdateSplitGauge(QudaInvertParam *param, const int is_asqtad, const bool is
 
   if (is_clover) {
     clov_bkup = new CloverBundleBackup;
-    if (param->clover_coeff == 0.0 && param->clover_csw == 0.0)
+    if (param->clover_coeff == 0.0 && param->clover_csw == 0.0 && param->clover_coeff_E == 0.0
+        && param->clover_coeff_B == 0.0)
       errorQuda("called with neither clover term nor inverse and clover coefficient nor Csw not set");
-    if (gaugePrecise->Anisotropy() != 1.0) errorQuda("cannot compute anisotropic clover field");
+    // if (gaugePrecise->Anisotropy() != 1.0) errorQuda("cannot compute anisotropic clover field"); // Anisotropic clover supported
 
     clov_bkup->backup(cloverPrecise, cloverSloppy, cloverPrecondition, cloverRefinement, cloverEigensolver);
 
@@ -4293,7 +4301,11 @@ void createCloverQuda(QudaInvertParam* invertParam)
   tensorParam.ghostExchange = QUDA_GHOST_EXCHANGE_NO;
   GaugeField Fmunu(tensorParam);
   computeFmunu(Fmunu, *ex);
-  computeClover(*cloverPrecise, Fmunu, invertParam->clover_coeff);
+  if (invertParam->clover_coeff_E != 0.0 || invertParam->clover_coeff_B != 0.0) {
+    computeClover(*cloverPrecise, Fmunu, invertParam->clover_coeff_E, invertParam->clover_coeff_B);
+  } else {
+    computeClover(*cloverPrecise, Fmunu, invertParam->clover_coeff);
+  }
 
   // if the clover reconstruction is enabled then we just compute the trace log
   cloverInvert(*cloverPrecise, cloverPrecise->Reconstruct());

@@ -137,6 +137,9 @@ namespace quda {
     void *cloverInv = nullptr; /** Pointer to the clover inverse field */
     double csw = 0.0;          /** C_sw clover coefficient */
     double coeff = 0.0;        /** Overall clover coefficient */
+    double coeff_E = 0.0;
+    double coeff_B = 0.0;
+
     QudaTwistFlavorType twist_flavor = QUDA_TWIST_INVALID; /** Twisted-mass flavor type */
     double mu2 = 0.0;                                      /** Chiral twisted mass term */
     double epsilon2 = 0.0;                                 /** Flavor twisted mass term */
@@ -168,6 +171,9 @@ namespace quda {
       cloverInv(param.cloverInv),
       csw(param.csw),
       coeff(param.coeff),
+      coeff_E(param.coeff_E),
+      coeff_B(param.coeff_B),
+
       twist_flavor(param.twist_flavor),
       mu2(param.mu2),
       epsilon2(param.epsilon2),
@@ -185,6 +191,9 @@ namespace quda {
       // If clover_coeff is not set manually, then it is the product Csw * kappa.
       // If the user has set the clover_coeff manually, that value takes precedent.
       coeff(inv_param.clover_coeff == 0.0 ? inv_param.kappa * inv_param.clover_csw : inv_param.clover_coeff),
+      // Coefficients for the electric and magnetic parts of the clover term
+      coeff_E(inv_param.clover_coeff_E),
+      coeff_B(inv_param.clover_coeff_B),
       twist_flavor(inv_param.dslash_type == QUDA_TWISTED_CLOVER_DSLASH ? inv_param.twist_flavor : QUDA_TWIST_NO),
       mu2(twist_flavor != QUDA_TWIST_NO ? 4. * inv_param.kappa * inv_param.kappa * inv_param.mu * inv_param.mu : 0.0),
       epsilon2(twist_flavor == QUDA_TWIST_NONDEG_DOUBLET ?
@@ -222,6 +231,9 @@ namespace quda {
 
     double csw = 0.0;
     double coeff = 0.0;
+    double coeff_E = 0.0;
+    double coeff_B = 0.0;
+
     QudaTwistFlavorType twist_flavor = QUDA_TWIST_INVALID;
     double mu2 = 0.0;      // chiral twisted mass squared
     double epsilon2 = 0.0; // flavour twisted mass squared
@@ -399,6 +411,8 @@ namespace quda {
        @return Clover coefficient (explicitly includes kappa)
     */
     double Coeff() const { return coeff; }
+    double CoeffE() const { return coeff_E; }
+    double CoeffB() const { return coeff_B; }
 
     /**
        @return If the clover field is associated with twisted-clover fermions and which flavor type thereof
@@ -536,7 +550,14 @@ namespace quda {
      @param[in] fmunu Field strength tensor
      @param[in] coefft Clover coefficient
   */
-  void computeClover(CloverField &clover, const GaugeField &fmunu, double coeff);
+   void computeClover(CloverField &clover,
+                     const GaugeField &fmunu,
+                     double coeff_E,
+                     double coeff_B);
+
+   inline void computeClover(CloverField &clover, const GaugeField &fmunu, double coeff) {
+     computeClover(clover, fmunu, coeff, coeff);
+   }
 
   /**
      @brief This generic function is used for copying the clover field where

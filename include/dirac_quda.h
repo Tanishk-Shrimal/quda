@@ -25,6 +25,9 @@ namespace quda {
     QudaDiracType type;
     double kappa;
     double mass;
+    double spatial_hopping;
+    double spatial_wilson;
+    double temporal_wilson;
     double m5; // used by domain wall only
     int Ls;    // used by domain wall and twisted mass
     Complex b_5[QUDA_MAX_DWF_LS]; // used by mobius domain wall only
@@ -74,6 +77,9 @@ namespace quda {
     DiracParam() :
       type(QUDA_INVALID_DIRAC),
       kappa(0.0),
+      spatial_hopping(1.0),
+      spatial_wilson(1.0),
+      temporal_wilson(1.0),
       m5(0.0),
       matpcType(QUDA_MATPC_INVALID),
       dagger(QUDA_DAG_INVALID),
@@ -109,6 +115,9 @@ namespace quda {
       printfQuda("type = %d\n", type);
       printfQuda("kappa = %g\n", kappa);
       printfQuda("mass = %g\n", mass);
+      printfQuda("spatial_hopping = %g\n", spatial_hopping);
+      printfQuda("spatial_wilson = %g\n", spatial_wilson);
+      printfQuda("temporal_wilson = %g\n", temporal_wilson);
       printfQuda("laplace3D = %d\n", laplace3D);
       printfQuda("covdev_mu = %d\n", covdev_mu);
       printfQuda("m5 = %g\n", m5);
@@ -167,6 +176,9 @@ namespace quda {
     GaugeField *gauge;
     double kappa;
     double mass;
+    double spatial_hopping;
+    double spatial_wilson;
+    double temporal_wilson;
     int laplace3D;
     QudaMatPCType matpcType;
     QudaParity this_parity;
@@ -401,6 +413,12 @@ namespace quda {
        @brief accessor for Kappa (mass parameter)
     */
     double Kappa() const { return kappa; }
+
+    double SpatialHopping() const { return spatial_hopping; }
+
+    double SpatialWilson() const { return spatial_wilson; }
+
+    double TemporalWilson() const { return temporal_wilson; }
 
     /**
        @brief accessor for Mass (in case of a factor of 2 for staggered)

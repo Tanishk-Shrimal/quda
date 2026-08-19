@@ -84,6 +84,8 @@ namespace quda {
     inverse = param.inverse;
     csw = param.csw;
     coeff = param.coeff;
+    coeff_E = param.coeff_E;
+    coeff_B = param.coeff_B;
     twist_flavor = param.twist_flavor;
     mu2 = param.mu2;
     rho = param.rho;
@@ -149,6 +151,8 @@ namespace quda {
     if (inverse) param.cloverInv = data(true);
     param.csw = csw;
     param.coeff = coeff;
+    param.coeff_E = coeff_E;
+    param.coeff_B = coeff_B;
     param.twist_flavor = twist_flavor;
     param.mu2 = mu2;
     param.epsilon2 = epsilon2;
@@ -172,6 +176,8 @@ namespace quda {
     max = std::exchange(src.max, {});
     csw = std::exchange(src.csw, 0.0);
     coeff = std::exchange(src.coeff, 0.0);
+    coeff_E = std::exchange(src.coeff_E, 0.0);
+    coeff_B = std::exchange(src.coeff_B, 0.0);
     twist_flavor = std::exchange(src.twist_flavor, QUDA_TWIST_INVALID);
     mu2 = std::exchange(src.mu2, 0.0);
     epsilon2 = std::exchange(src.epsilon2, 0.0);
@@ -398,6 +404,8 @@ namespace quda {
     output << "cloverInv = " << param.cloverInv << std::endl;
     output << "csw = "       << param.csw << std::endl;
     output << "coeff = " << param.coeff << std::endl;
+    output << "coeff_E = " << param.coeff_E << std::endl;
+    output << "coeff_B = " << param.coeff_B << std::endl;
     output << "twist_flavor = " << param.twist_flavor << std::endl;
     output << "mu2 = " << param.mu2 << std::endl;
     output << "epsilon2 = " << param.epsilon2 << std::endl;

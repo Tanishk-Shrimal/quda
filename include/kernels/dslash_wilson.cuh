@@ -14,11 +14,13 @@ namespace quda
   /**
      @brief Parameter structure for driving the Wilson operator
    */
-  template <typename Float, int nColor_, int nDim, typename DDArg, QudaReconstructType reconstruct_, bool distance_pc_ = false>
+  template <typename Float, int nColor_, int nDim, typename DDArg, QudaReconstructType reconstruct_, bool distance_pc_ = false,
+            bool general_wilson_ = false>
   struct WilsonArg : DslashArg<Float, nDim, DDArg> {
     static constexpr int nColor = nColor_;
     static constexpr int nSpin = 4;
-    static constexpr bool spin_project = true;
+    static constexpr bool general_wilson = general_wilson_;
+    static constexpr bool spin_project = !general_wilson;
     static constexpr bool spinor_direct_load = false; // false means texture load
     typedef typename colorspinor_mapper<Float, nSpin, nColor, spin_project, spinor_direct_load, true>::type F;
 
@@ -42,6 +44,9 @@ namespace quda
     mutable G<false> U;    /** the gauge field */
     mutable G<true> Uback; /** the backwards gauge field */
     const real a; /** xpay scale factor - can be -kappa or -kappa^2 */
+    const real spatial_hopping;
+    const real spatial_wilson;
+    const real temporal_wilson;
     /** parameters for distance preconditioning */
     const real alpha0;
     const int t0;
@@ -49,7 +54,8 @@ namespace quda
 
     WilsonArg(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in, const ColorSpinorField &halo,
               const GaugeField &U, double a, cvector_ref<const ColorSpinorField> &x, int parity, bool dagger,
-              const int *comm_override, double alpha0 = 0.0, int t0 = -1) :
+              const int *comm_override, double alpha0 = 0.0, int t0 = -1, double spatial_hopping = 1.0,
+              double spatial_wilson = 1.0, double temporal_wilson = 1.0) :
       DslashArg<Float, nDim, DDArg>(out, in, halo, U, x, parity, dagger, a != 0.0 ? true : false, spin_project,
                                     comm_override),
       halo_pack(halo),
@@ -57,6 +63,9 @@ namespace quda
       U(U),
       Uback(dslash_double_store() ? U.shift(1) : U),
       a(a),
+      spatial_hopping(spatial_hopping),
+      spatial_wilson(spatial_wilson),
+      temporal_wilson(temporal_wilson),
       alpha0(alpha0),
       t0(t0)
     {
@@ -137,7 +146,8 @@ namespace quda
     for (int d = 0; d < 4; d++) { // loop over dimension - 4 and not nDim since this is used for DWF as well
       // Forward gather - compute fwd offset for vector fetch
       if (arg.dd_in.doHopping(coord, d, +1)) {
-        const real fwd_coeff = (d < 3) ? 1.0 : fwd_coeff_3;
+        const real fwd_coeff = (d < 3) ? arg.spatial_hopping : fwd_coeff_3;
+        const real fwd_wilson = (d < 3) ? arg.spatial_wilson : arg.temporal_wilson * fwd_coeff_3;
         const int fwd_idx = getNeighborIndexCB(coord, d, +1, arg.dc);
         const int gauge_idx = (Arg::nDim == 5 ? coord.x_cb % arg.dc.volume_4d_cb : coord.x_cb);
         constexpr int proj_dir = dagger ? +1 : -1;
@@ -151,17 +161,29 @@ namespace quda
             idx;
 
           Link U = arg.U(d, gauge_idx, gauge_parity);
-          HalfVector in = arg.halo.Ghost(d, 1, ghost_idx + (src_idx * arg.Ls + coord.s) * arg.dc.ghostFaceCB[d],
-                                         their_spinor_parity);
-
-          out += fwd_coeff * (U * in).reconstruct(d, proj_dir);
+          if constexpr (Arg::general_wilson) {
+            Vector full_in = arg.halo.Ghost(d, 1, ghost_idx + (src_idx * arg.Ls + coord.s) * arg.dc.ghostFaceCB[d],
+                                            their_spinor_parity);
+            out += static_cast<real>(0.5) * (fwd_wilson + fwd_coeff) * (U * full_in.project(d, proj_dir)).reconstruct(d, proj_dir);
+            out += static_cast<real>(0.5) * (fwd_wilson - fwd_coeff) * (U * full_in.project(d, -proj_dir)).reconstruct(d, -proj_dir);
+          } else {
+            HalfVector in = arg.halo.Ghost(d, 1, ghost_idx + (src_idx * arg.Ls + coord.s) * arg.dc.ghostFaceCB[d],
+                                           their_spinor_parity);
+            out += fwd_coeff * (U * in).reconstruct(d, proj_dir);
+          }
         }
 
         if constexpr (doBulk<kernel_type>()) {
           if (!ghost) {
             Link U = arg.U(d, gauge_idx, gauge_parity);
-            Vector in = arg.in[src_idx](fwd_idx + coord.s * arg.dc.volume_4d_cb, their_spinor_parity);
-            out += fwd_coeff * (U * in.project(d, proj_dir)).reconstruct(d, proj_dir);
+            if constexpr (Arg::general_wilson) {
+              Vector full_in = arg.in[src_idx](fwd_idx + coord.s * arg.dc.volume_4d_cb, their_spinor_parity);
+              out += static_cast<real>(0.5) * (fwd_wilson + fwd_coeff) * (U * full_in.project(d, proj_dir)).reconstruct(d, proj_dir);
+              out += static_cast<real>(0.5) * (fwd_wilson - fwd_coeff) * (U * full_in.project(d, -proj_dir)).reconstruct(d, -proj_dir);
+            } else {
+              Vector in = arg.in[src_idx](fwd_idx + coord.s * arg.dc.volume_4d_cb, their_spinor_parity);
+              out += fwd_coeff * (U * in.project(d, proj_dir)).reconstruct(d, proj_dir);
+            }
           }
 
           prefetch(d, 0, coord, parity, arg); // prefetch the gauge link Arg::prefetch_distance ahead
@@ -170,7 +192,8 @@ namespace quda
 
       // Backward gather - compute back offset for spinor and gauge fetch
       if (arg.dd_in.doHopping(coord, d, -1)) {
-        const real bwd_coeff = (d < 3) ? 1.0 : bwd_coeff_3;
+        const real bwd_coeff = (d < 3) ? arg.spatial_hopping : bwd_coeff_3;
+        const real bwd_wilson = (d < 3) ? arg.spatial_wilson : arg.temporal_wilson * bwd_coeff_3;
         const int back_idx = getNeighborIndexCB(coord, d, -1, arg.dc);
         int gauge_idx = dslash_double_store() ? coord.x_cb : back_idx;
         if constexpr (Arg::nDim == 5) gauge_idx = gauge_idx % arg.dc.volume_4d_cb;
@@ -187,18 +210,30 @@ namespace quda
           const int gauge_ghost_idx = (Arg::nDim == 5 ? ghost_idx % arg.dc.ghostFaceCB[d] : ghost_idx);
           Link U = dslash_double_store() ? static_cast<const Link&>(arg.Uback(d, gauge_idx, gauge_parity)) :
                                            static_cast<const Link &>(arg.U.Ghost(d, gauge_ghost_idx, 1 - gauge_parity));
-          HalfVector in = arg.halo.Ghost(d, 0, ghost_idx + (src_idx * arg.Ls + coord.s) * arg.dc.ghostFaceCB[d],
-                                         their_spinor_parity);
-
-          out += bwd_coeff * (conj(U) * in).reconstruct(d, proj_dir);
+          if constexpr (Arg::general_wilson) {
+            Vector full_in = arg.halo.Ghost(d, 0, ghost_idx + (src_idx * arg.Ls + coord.s) * arg.dc.ghostFaceCB[d],
+                                            their_spinor_parity);
+            out += static_cast<real>(0.5) * (bwd_wilson + bwd_coeff) * (conj(U) * full_in.project(d, proj_dir)).reconstruct(d, proj_dir);
+            out += static_cast<real>(0.5) * (bwd_wilson - bwd_coeff) * (conj(U) * full_in.project(d, -proj_dir)).reconstruct(d, -proj_dir);
+          } else {
+            HalfVector in = arg.halo.Ghost(d, 0, ghost_idx + (src_idx * arg.Ls + coord.s) * arg.dc.ghostFaceCB[d],
+                                           their_spinor_parity);
+            out += bwd_coeff * (conj(U) * in).reconstruct(d, proj_dir);
+          }
         }
 
         if constexpr (doBulk<kernel_type>()) {
           if (!ghost) {
             Link U = dslash_double_store() ? static_cast<const Link &>(arg.Uback(d, gauge_idx, gauge_parity)) :
                                              static_cast<const Link &>(arg.U(d, gauge_idx, 1 - gauge_parity));
-            Vector in = arg.in[src_idx](back_idx + coord.s * arg.dc.volume_4d_cb, their_spinor_parity);
-            out += bwd_coeff * (conj(U) * in.project(d, proj_dir)).reconstruct(d, proj_dir);
+            if constexpr (Arg::general_wilson) {
+              Vector full_in = arg.in[src_idx](back_idx + coord.s * arg.dc.volume_4d_cb, their_spinor_parity);
+              out += static_cast<real>(0.5) * (bwd_wilson + bwd_coeff) * (conj(U) * full_in.project(d, proj_dir)).reconstruct(d, proj_dir);
+              out += static_cast<real>(0.5) * (bwd_wilson - bwd_coeff) * (conj(U) * full_in.project(d, -proj_dir)).reconstruct(d, -proj_dir);
+            } else {
+              Vector in = arg.in[src_idx](back_idx + coord.s * arg.dc.volume_4d_cb, their_spinor_parity);
+              out += bwd_coeff * (conj(U) * in.project(d, proj_dir)).reconstruct(d, proj_dir);
+            }
           }
 
           prefetch(d, 1, coord, parity, arg); // prefetch the gauge link Arg::prefetch_distance ahead

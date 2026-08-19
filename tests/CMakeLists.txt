@@ -93,6 +93,11 @@ if(QUDA_DIRAC_WILSON
     target_link_libraries(laph_test ${TEST_LIBS})
     quda_checkbuildtest(laph_test QUDA_BUILD_ALL_TESTS)
     install(TARGETS laph_test ${QUDA_EXCLUDE_FROM_INSTALL} DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+    add_executable(nrqcd_test nrqcd_test.cpp)
+    target_link_libraries(nrqcd_test ${TEST_LIBS})
+    quda_checkbuildtest(nrqcd_test QUDA_BUILD_ALL_TESTS)
+    install(TARGETS nrqcd_test ${QUDA_EXCLUDE_FROM_INSTALL} DESTINATION ${CMAKE_INSTALL_BINDIR})
   endif()
 endif()
 

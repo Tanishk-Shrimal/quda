@@ -7,9 +7,10 @@
 namespace quda
 {
 
-  template <typename Float, int nColor, int nDim, typename DDArg, QudaReconstructType reconstruct_, bool distance_pc_ = false>
-  struct WilsonCloverArg : WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_> {
-    using WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_>::nSpin;
+  template <typename Float, int nColor, int nDim, typename DDArg, QudaReconstructType reconstruct_, bool distance_pc_ = false,
+            bool general_wilson_ = false>
+  struct WilsonCloverArg : WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_, general_wilson_> {
+    using WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_, general_wilson_>::nSpin;
     static constexpr int length = (nSpin / (nSpin / 2)) * 2 * nColor * nColor * (nSpin / 2) * (nSpin / 2) / 2;
     static constexpr bool dynamic_clover = clover::dynamic_inverse();
 
@@ -22,9 +23,12 @@ namespace quda
     WilsonCloverArg(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                     const ColorSpinorField &halo, const GaugeField &U, const CloverField &A, double a,
                     cvector_ref<const ColorSpinorField> &x, int parity, bool dagger, const int *comm_override,
-                    double alpha0 = 0.0, int t0 = -1) :
-      WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_>(out, in, halo, U, a, x, parity, dagger,
-                                                                        comm_override, alpha0, t0),
+                    double alpha0 = 0.0, int t0 = -1, double spatial_hopping = 1.0,
+                    double spatial_wilson = 1.0, double temporal_wilson = 1.0) :
+      WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_, general_wilson_>(out, in, halo, U, a, x, parity, dagger,
+                                                                                           comm_override, alpha0, t0,
+                                                                                           spatial_hopping, spatial_wilson,
+                                                                                           temporal_wilson),
       A(A, dynamic_clover ? false : true), // if dynamic clover we don't want the inverse field
       a(a)
     {

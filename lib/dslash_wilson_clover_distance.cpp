@@ -12,7 +12,17 @@ namespace quda
     WilsonCloverApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                       cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, double a,
                       double alpha0, int t0, int parity, bool dagger, const int *comm_override,
-                      DistanceType<distance_pc>, TimeProfile &profile);
+                      DistanceType<distance_pc>, TimeProfile &profile, double spatial_hopping,
+                      double spatial_wilson, double temporal_wilson);
+  };
+
+  template <typename Float, int nColor, typename DDArg, QudaReconstructType recon> struct WilsonCloverRHQApply {
+    template <bool distance_pc>
+    WilsonCloverRHQApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
+                         cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, double a,
+                         double alpha0, int t0, int parity, bool dagger, const int *comm_override,
+                         DistanceType<distance_pc>, TimeProfile &profile, double spatial_hopping,
+                         double spatial_wilson, double temporal_wilson);
   };
 
   // Apply the distance preconditioned Wilson-clover operator
@@ -23,11 +33,17 @@ namespace quda
   void ApplyWilsonCloverDistance(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                                  const GaugeField &U, const CloverField &A, double a, double alpha0, int t0,
                                  cvector_ref<const ColorSpinorField> &x, int parity, bool dagger,
-                                 const int *comm_override, TimeProfile &profile)
+                                 const int *comm_override, TimeProfile &profile, double spatial_hopping,
+                                 double spatial_wilson, double temporal_wilson)
   {
     if constexpr (is_enabled<QUDA_CLOVER_WILSON_DSLASH>() && is_enabled_distance_precondition()) {
       auto dummy = DistanceType<true>();
-      instantiate<WilsonCloverApply>(out, in, x, U, A, a, alpha0, t0, parity, dagger, comm_override, dummy, profile);
+      if (spatial_wilson == spatial_hopping && temporal_wilson == 1.0)
+        instantiate<WilsonCloverApply>(out, in, x, U, A, a, alpha0, t0, parity, dagger, comm_override, dummy, profile,
+                                       spatial_hopping, spatial_wilson, temporal_wilson);
+      else
+        instantiate<WilsonCloverRHQApply>(out, in, x, U, A, a, alpha0, t0, parity, dagger, comm_override, dummy,
+                                          profile, spatial_hopping, spatial_wilson, temporal_wilson);
     } else {
       errorQuda("Wilson-clover operator with distance preconditioning has not been built");
     }

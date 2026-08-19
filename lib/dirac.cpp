@@ -11,6 +11,9 @@ namespace quda {
     gauge(param.gauge),
     kappa(param.kappa),
     mass(param.mass),
+    spatial_hopping(param.spatial_hopping),
+    spatial_wilson(param.spatial_wilson),
+    temporal_wilson(param.temporal_wilson),
     laplace3D(param.laplace3D),
     matpcType(param.matpcType),
     this_parity(QUDA_INVALID_PARITY),
@@ -39,6 +42,10 @@ namespace quda {
   Dirac::Dirac(const Dirac &dirac) :
     gauge(dirac.gauge),
     kappa(dirac.kappa),
+    mass(dirac.mass),
+    spatial_hopping(dirac.spatial_hopping),
+    spatial_wilson(dirac.spatial_wilson),
+    temporal_wilson(dirac.temporal_wilson),
     laplace3D(dirac.laplace3D),
     matpcType(dirac.matpcType),
     this_parity(dirac.this_parity),
@@ -65,6 +72,10 @@ namespace quda {
     if (&dirac != this) {
       gauge = dirac.gauge;
       kappa = dirac.kappa;
+      mass = dirac.mass;
+      spatial_hopping = dirac.spatial_hopping;
+      spatial_wilson = dirac.spatial_wilson;
+      temporal_wilson = dirac.temporal_wilson;
       laplace3D = dirac.laplace3D;
       matpcType = dirac.matpcType;
       this_parity = dirac.this_parity;

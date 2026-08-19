@@ -20,15 +20,20 @@ namespace quda {
     Clover clover;
     const Fmunu f;
     int X[4]; // grid dimensions
-    real coeff;
+    real coeff[6];
     
-    CloverArg(CloverField &clover, const GaugeField &f, double coeff) :
+    CloverArg(CloverField &clover, const GaugeField &f, double coeff_E, double coeff_B) :
       kernel_param(dim3(f.VolumeCB(), 2, 1)),
       clover(clover, 0),
-      f(f),
-      coeff(coeff)
+      f(f)
     { 
-      for (int dir=0; dir<4; ++dir) X[dir] = f.X()[dir];
+      coeff[0] = static_cast<real>(coeff_B);
+      coeff[1] = static_cast<real>(coeff_B);
+      coeff[2] = static_cast<real>(coeff_B);
+      coeff[3] = static_cast<real>(coeff_E);
+      coeff[4] = static_cast<real>(coeff_E);
+      coeff[5] = static_cast<real>(coeff_E);
+      for (int dir = 0; dir < 4; ++dir) X[dir] = f.X()[dir];
     }
   };
 
@@ -73,54 +78,63 @@ namespace quda {
       // Load the field-strength tensor from global memory
       Link F[6];
 #pragma unroll
-      for (int i=0; i<6; ++i) F[i] = arg.f(i, x_cb, parity);
+      for (int i = 0; i < 6; ++i) F[i] = arg.f(i, x_cb, parity);
+#pragma unroll
+      for (int i = 0; i < 6; ++i) F[i] *= arg.coeff[i];
 
-      Complex I(0.0,1.0);
-      Complex coeff(0.0, arg.coeff);
+
+      Complex I(0.0, 1.0);
+      Complex coeff(0.0, 1.0);
+
       Link block1[2], block2[2];
-      block1[0] = coeff*(F[0]-F[5]); // (18 + 6*9=) 72 floating-point ops
-      block1[1] = coeff*(F[0]+F[5]); // 72 floating-point ops
-      block2[0] = arg.coeff*(F[1]+F[4] - I*(F[2]-F[3])); // 126 floating-point ops
-      block2[1] = arg.coeff*(F[1]-F[4] - I*(F[2]+F[3])); // 126 floating-point ops
+      block1[0] = coeff * (F[0] - F[5]); // (18 + 6*9=) 72 floating-point ops
+      block1[1] = coeff * (F[0] + F[5]); // 72 floating-point ops
+      block2[0] = F[1] + F[4] - I * (F[2] - F[3]); // 126 floating-point ops
+      block2[1] = F[1] - F[4] - I * (F[2] + F[3]); // 126 floating-point ops
+
 
       // This uses lots of unnecessary memory
 #pragma unroll
-      for (int ch=0; ch<2; ++ch) {
-        HMatrix<real,N> A;
+      for (int ch = 0; ch < 2; ++ch) {
+        HMatrix<real, N> A;
+
         // c = 0(1) => positive(negative) chiral block
         // Compute real diagonal elements
 #pragma unroll
-        for (int i=0; i<N/2; ++i) {
-          A(i+0,i+0) = 1.0 - block1[ch](i,i).real();
-          A(i+3,i+3) = 1.0 + block1[ch](i,i).real();
+        for (int i = 0; i < N / 2; ++i) {
+          A(i + 0, i + 0) = 1.0 - block1[ch](i, i).real();
+          A(i + 3, i + 3) = 1.0 + block1[ch](i, i).real();
         }
 
         // Compute off diagonal components
         // First row
-        A(1,0) = -block1[ch](1,0);
+        A(1, 0) = -block1[ch](1, 0);
         // Second row
-        A(2,0) = -block1[ch](2,0);
-        A(2,1) = -block1[ch](2,1);
+        A(2, 0) = -block1[ch](2, 0);
+        A(2, 1) = -block1[ch](2, 1);
+
         // Third row
-        A(3,0) =  block2[ch](0,0);
-        A(3,1) =  block2[ch](0,1);
-        A(3,2) =  block2[ch](0,2);
+        A(3, 0) = block2[ch](0, 0);
+        A(3, 1) = block2[ch](0, 1);
+        A(3, 2) = block2[ch](0, 2);
+
         // Fourth row
-        A(4,0) =  block2[ch](1,0);
-        A(4,1) =  block2[ch](1,1);
-        A(4,2) =  block2[ch](1,2);
-        A(4,3) =  block1[ch](1,0);
+        A(4, 0) = block2[ch](1, 0);
+        A(4, 1) = block2[ch](1, 1);
+        A(4, 2) = block2[ch](1, 2);
+        A(4, 3) = block1[ch](1, 0);
+
         // Fifth row
-        A(5,0) =  block2[ch](2,0);
-        A(5,1) =  block2[ch](2,1);
-        A(5,2) =  block2[ch](2,2);
-        A(5,3) =  block1[ch](2,0);
-        A(5,4) =  block1[ch](2,1);
+        A(5, 0) = block2[ch](2, 0);
+        A(5, 1) = block2[ch](2, 1);
+        A(5, 2) = block2[ch](2, 2);
+        A(5, 3) = block1[ch](2, 0);
+        A(5, 4) = block1[ch](2, 1);
+
         A *= static_cast<real>(0.5);
 
         arg.clover(x_cb, parity, ch) = A;
-      } // ch
-      // 84 floating-point ops
+      }
     }
   };
 

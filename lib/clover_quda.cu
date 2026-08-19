@@ -15,9 +15,9 @@ namespace quda {
     unsigned int minThreads() const { return arg.threads.x; }
 
   public:
-    ComputeClover(CloverField &clover, const GaugeField& f, double coeff) :
+    ComputeClover(CloverField &clover, const GaugeField& f, double coeff_E, double coeff_B) :
       TunableKernel2D(clover, 2),
-      arg(clover, f, coeff),
+      arg(clover, f, coeff_E, coeff_B),
       meta(f)
     {
       checkNative(clover, f);
@@ -34,13 +34,13 @@ namespace quda {
     long long bytes() const { return 2*arg.threads.x*(6*arg.f.Bytes() + arg.clover.Bytes()); }
   };
 
-  void computeClover(CloverField &clover, const GaugeField& f, double coeff)
+  void computeClover(CloverField &clover, const GaugeField& f, double coeff_E, double coeff_B)
   {
     if constexpr (is_enabled_clover()) {
       getProfile().TPSTART(QUDA_PROFILE_COMPUTE);
       if (clover.Precision() < QUDA_SINGLE_PRECISION) errorQuda("Cannot use fixed-point precision here");
       clover.Diagonal(0.5); // 0.5 comes from scaling used on native fields
-      instantiate<ComputeClover>(clover, f, coeff);
+      instantiate<ComputeClover>(clover, f, coeff_E, coeff_B);
       getProfile().TPSTOP(QUDA_PROFILE_COMPUTE);
     } else {
       errorQuda("Clover has not been built");

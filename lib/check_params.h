@@ -334,6 +334,8 @@ void printQudaCloverParam(QudaInvertParam *param)
     P(return_clover_inverse, 0);
     P(clover_rho, 0.0);
     P(clover_coeff, 0.0);
+    P(clover_coeff_E, 0.0);
+    P(clover_coeff_B, 0.0);
     P(clover_csw, 0.0);
 #else
   P(compute_clover_trlog, QUDA_INVALID_PRECISION);
@@ -343,6 +345,8 @@ void printQudaCloverParam(QudaInvertParam *param)
   P(return_clover_inverse, QUDA_INVALID_PRECISION);
   P(clover_rho, INVALID_DOUBLE);
   P(clover_coeff, INVALID_DOUBLE);
+  P(clover_coeff_E, INVALID_DOUBLE);
+  P(clover_coeff_B, INVALID_DOUBLE);
   P(clover_csw, INVALID_DOUBLE);
 #endif
     P(clover_order, QUDA_INVALID_CLOVER_ORDER);
@@ -379,6 +383,12 @@ void printQudaInvertParam(QudaInvertParam *param) {
 #if defined INIT_PARAM
   P(mass, INVALID_DOUBLE);
   P(kappa, INVALID_DOUBLE);
+#ifdef INIT_PARAM
+  P(nu, 1.0);
+  P(spatial_wilson, 1.0);
+  P(temporal_wilson, 1.0);
+  P(use_rhq_coefficients, 0);
+#endif
   P(m5, INVALID_DOUBLE);
   P(Ls, INVALID_INT);
   P(mu, INVALID_DOUBLE);
@@ -423,6 +433,13 @@ void printQudaInvertParam(QudaInvertParam *param) {
   if (param->dslash_type == QUDA_TWISTED_CLOVER_DSLASH) { P(tm_rho, INVALID_DOUBLE); }
   if (param->twist_flavor == QUDA_TWIST_NONDEG_DOUBLET) { P(epsilon, INVALID_DOUBLE); }
   if (param->dslash_type == QUDA_COVDEV_DSLASH) { P(covdev_mu, INVALID_INT); }
+#endif
+
+#ifdef PRINT_PARAM
+  P(nu, 1.0);
+  P(spatial_wilson, 1.0);
+  P(temporal_wilson, 1.0);
+  P(use_rhq_coefficients, 0);
 #endif
 
   P(tol, INVALID_DOUBLE);

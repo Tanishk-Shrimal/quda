@@ -121,12 +121,34 @@ namespace quda
     WilsonCloverPreconditionedApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                                     cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A,
                                     double a, double alpha0, int t0, int parity, bool dagger, const int *comm_override,
-                                    DistanceType<distance_pc>, TimeProfile &profile)
+                                    DistanceType<distance_pc>, TimeProfile &profile, double spatial_hopping,
+                                    double spatial_wilson, double temporal_wilson)
     {
       constexpr int nDim = 4;
       auto halo = ColorSpinorField::create_comms_batch(in);
-      WilsonCloverArg<Float, nColor, nDim, DDArg, recon, distance_pc> arg(out, in, halo, U, A, a, x, parity, dagger,
-                                                                          comm_override, alpha0, t0);
+      WilsonCloverArg<Float, nColor, nDim, DDArg, recon, distance_pc, false> arg(
+        out, in, halo, U, A, a, x, parity, dagger, comm_override, alpha0, t0, spatial_hopping, spatial_wilson,
+        temporal_wilson);
+      WilsonCloverPreconditioned<decltype(arg)> wilson(arg, out, in, halo, U, A);
+
+      dslash::DslashPolicyTune<decltype(wilson)> policy(wilson, out, in, halo, profile);
+    }
+  };
+
+  template <typename Float, int nColor, typename DDArg, QudaReconstructType recon>
+  struct WilsonCloverPreconditionedRHQApply {
+    template <bool distance_pc>
+    WilsonCloverPreconditionedRHQApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
+                                       cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A,
+                                       double a, double alpha0, int t0, int parity, bool dagger,
+                                       const int *comm_override, DistanceType<distance_pc>, TimeProfile &profile,
+                                       double spatial_hopping, double spatial_wilson, double temporal_wilson)
+    {
+      constexpr int nDim = 4;
+      auto halo = ColorSpinorField::create_comms_batch(in, 1, false);
+      WilsonCloverArg<Float, nColor, nDim, DDArg, recon, distance_pc, true> arg(
+        out, in, halo, U, A, a, x, parity, dagger, comm_override, alpha0, t0, spatial_hopping, spatial_wilson,
+        temporal_wilson);
       WilsonCloverPreconditioned<decltype(arg)> wilson(arg, out, in, halo, U, A);
 
       dslash::DslashPolicyTune<decltype(wilson)> policy(wilson, out, in, halo, profile);

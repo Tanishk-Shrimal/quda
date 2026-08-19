@@ -26,9 +26,9 @@ namespace quda {
 
     if (useDistancePC()) {
       ApplyWilsonDistance(out, in, *gauge, 0.0, distance_pc_alpha0, distance_pc_t0, in, parity, dagger, commDim.data,
-                          profile);
+                          profile, spatial_hopping);
     } else {
-      ApplyWilson(out, in, *gauge, 0.0, in, parity, dagger, commDim.data, profile);
+      ApplyWilson(out, in, *gauge, 0.0, in, parity, dagger, commDim.data, profile, spatial_hopping);
     }
   }
 
@@ -40,9 +40,9 @@ namespace quda {
 
     if (useDistancePC()) {
       ApplyWilsonDistance(out, in, *gauge, k, distance_pc_alpha0, distance_pc_t0, x, parity, dagger, commDim.data,
-                          profile);
+                          profile, spatial_hopping);
     } else {
-      ApplyWilson(out, in, *gauge, k, x, parity, dagger, commDim.data, profile);
+      ApplyWilson(out, in, *gauge, k, x, parity, dagger, commDim.data, profile, spatial_hopping);
     }
   }
 
@@ -51,9 +51,9 @@ namespace quda {
     checkFullSpinor(out, in);
     if (useDistancePC()) {
       ApplyWilsonDistance(out, in, *gauge, -kappa, distance_pc_alpha0, distance_pc_t0, in, QUDA_INVALID_PARITY, dagger,
-                          commDim.data, profile);
+                          commDim.data, profile, spatial_hopping);
     } else {
-      ApplyWilson(out, in, *gauge, -kappa, in, QUDA_INVALID_PARITY, dagger, commDim.data, profile);
+      ApplyWilson(out, in, *gauge, -kappa, in, QUDA_INVALID_PARITY, dagger, commDim.data, profile, spatial_hopping);
     }
   }
 

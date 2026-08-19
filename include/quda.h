@@ -95,6 +95,23 @@ extern "C" {
 
   } QudaGaugeParam;
 
+  /**
+   * Parameters for initial-value NRQCD evolution.
+   */
+  typedef struct QudaNRQCDParam_s {
+    size_t struct_size; /**< Size of this struct in bytes. */
+    double mass;        /**< Bare heavy-quark mass. */
+    double u0;          /**< Tadpole improvement factor. */
+    double c1;          /**< Relativistic p^4 correction coefficient. */
+    double c4;          /**< Chromomagnetic sigma.B correction coefficient. */
+    double c5;          /**< Lattice p^4 correction coefficient. */
+    double c6;          /**< Stability correction coefficient. */
+    int stability;      /**< Stability parameter n. */
+    int t_dir;          /**< Temporal direction. */
+    int source_time;    /**< Source time slice. */
+    int symmetric;      /**< Apply the second kinetic factor when nonzero. */
+  } QudaNRQCDParam;
+
 
   /**
    * Parameters relating to the solver and the choice of Dirac operator.
@@ -112,6 +129,10 @@ extern "C" {
 
     double mass;  /**< Used for staggered only */
     double kappa; /**< Used for Wilson and Wilson-clover */
+    double nu;    /**< Spatial hopping coefficient for anisotropic Wilson-clover */
+    double spatial_wilson; /**< Spatial Wilson coefficient for anisotropic Wilson-clover */
+    double temporal_wilson; /**< Temporal Wilson coefficient for anisotropic Wilson-clover */
+    int use_rhq_coefficients; /**< Use independent RHQ Wilson coefficients */
 
     double m5;    /**< Domain wall height */
     int Ls;       /**< Extent of the 5th dimension (for domain wall) */
@@ -265,6 +286,9 @@ extern "C" {
 
     double clover_csw;                     /**< Csw coefficient of the clover term */
     double clover_coeff;                   /**< Coefficient of the clover term */
+    double clover_coeff_E;                 /**< Chromoelectric coefficient of the clover term */
+    double clover_coeff_B;                 /**< Chromomagnetic coefficient of the clover term */
+
     double clover_rho;                     /**< Real number added to the clover diagonal (not to inverse) */
 
     int compute_clover_trlog;              /**< Whether to compute the trace log of the clover term */
@@ -483,20 +507,13 @@ extern "C" {
     /** Type of eigensolver algorithm to employ **/
     QudaEigType eig_type;
 
-    /** Use Polynomial Acceleration.  The Chebyshev polynomial applied by the
-        eigensolver is small on [a_min, a_max] and large only below a_min, so it
-        accelerates the smallest-real spectrum alone.  Combining this with
-        spectrum = QUDA_SPECTRUM_LR_EIG is an error. **/
+    /** Use Polynomial Acceleration **/
     QudaBoolean use_poly_acc;
 
     /** Degree of the Chebysev polynomial **/
     int poly_deg;
 
-    /** Range suppressed by the polynomial acceleration.  a_max should bound the
-        largest eigenvalue of the operator from above; if it is zero it is estimated
-        by power iteration.  a_min is the cut below which eigenvalues are amplified,
-        and should be strictly positive -- a_min = 0 yields a degenerate polynomial
-        that neither suppresses nor amplifies. **/
+    /** Range used in polynomial acceleration **/
     double a_min;
     double a_max;
 
@@ -1057,6 +1074,11 @@ extern "C" {
   QudaGaugeParam newQudaGaugeParam(void);
 
   /**
+   * Initialize parameters for NRQCD initial-value evolution.
+   */
+  QudaNRQCDParam newQudaNRQCDParam(void);
+
+  /**
    * A new QudaInvertParam should always be initialized immediately
    * after it's defined (and prior to explicitly setting its members)
    * using this function.  Typical usage is as follows:
@@ -1182,13 +1204,6 @@ extern "C" {
   void saveGaugeQuda(void *h_gauge, QudaGaugeParam *param);
 
   /**
-   * Write the gauge field to disk
-   * @param file Filename to write to
-   * @param param   Contains all metadata regarding host and device storage
-   */
-  void writeGaugeQuda(const char *file, QudaGaugeParam *param);
-
-  /**
    * Load the clover term and/or the clover inverse from the host.
    * Either h_clover or h_clovinv may be set to NULL.
    * @param h_clover    Base pointer to host clover field
@@ -1304,6 +1319,21 @@ extern "C" {
    * @param[in] parity The destination parity of the field
    */
   void dslashQuda(void *h_out, void *h_in, QudaInvertParam *inv_param, QudaParity parity);
+
+  /**
+   * Evolve one full-field NRQCD source using the resident QUDA gauge field.
+   * The source and result use the host field layout described by inv_param.
+   */
+  void nrqcdPropagatorQuda(void *h_out, const void *h_source, QudaNRQCDParam *nrqcd_param,
+                           QudaInvertParam *inv_param);
+
+  /**
+   * Evolve multiple full-field NRQCD sources using the resident QUDA gauge field.
+   * The sources and results use the host field layouts described by inv_param.
+   * The number of sources is given by inv_param->num_src.
+   */
+  void nrqcdPropagatorMultiSrcQuda(void **hp_out, void **hp_source, QudaNRQCDParam *nrqcd_param,
+                                   QudaInvertParam *inv_param);
 
   /**
    * Apply the covariant derivative.
@@ -1674,21 +1704,6 @@ extern "C" {
                                const QudaFermionSmearType smear_type);
 
   /**
-   * Performs Wuppertal smearing on a given set of spinors using the gauge field
-   * gaugeSmeared, if it exists, or gaugePrecise if no smeared field is present.
-   * This smears multiple right-hand sides simultaneously.
-   * @param h_out    Result spinor fields
-   * @param h_in     Input spinor fields
-   * @param param    Contains all metadata regarding host and device
-   *                 storage and operator which will be applied to the spinor
-   * @param n_steps  Number of steps to apply.
-   * @param alpha    Alpha coefficient for Wuppertal smearing.
-   * @param nSpinors Number of spinor fields to smear
-   */
-  void performWuppertalnStepQuda(void **h_out, void **h_in, QudaInvertParam *param, unsigned int n_steps, double alpha,
-                                 size_t nSpinors);
-
-  /**
    * LEGACY
    * Performs Wuppertal smearing on a given spinor using the gauge field
    * gaugeSmeared, if it exist, or gaugePrecise if no smeared field is present.
@@ -1950,4 +1965,3 @@ extern "C" {
 #undef double_complex
 
 /* #include <quda_new_interface.h> */
-

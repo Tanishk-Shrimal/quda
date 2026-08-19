@@ -40,13 +40,14 @@ namespace quda
     template <bool distance_pc>
     WilsonApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
                 cvector_ref<const ColorSpinorField> &x, const GaugeField &U, double a, double alpha0, int t0,
-                int parity, bool dagger, const int *comm_override, DistanceType<distance_pc>, TimeProfile &profile)
+                int parity, bool dagger, const int *comm_override, DistanceType<distance_pc>, TimeProfile &profile,
+                double spatial_hopping)
     {
       constexpr int nDim = 4;
       auto halo = ColorSpinorField::create_comms_batch(in);
 
       WilsonArg<Float, nColor, nDim, DDArg, recon, distance_pc> arg(out, in, halo, U, a, x, parity, dagger,
-                                                                    comm_override, alpha0, t0);
+                                                                    comm_override, alpha0, t0, spatial_hopping);
       Wilson<decltype(arg)> wilson(arg, U, out, in, halo);
       dslash::DslashPolicyTune<decltype(wilson)> policy(wilson, out, in, halo, profile);
     }
