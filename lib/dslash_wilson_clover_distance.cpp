@@ -10,20 +10,19 @@ namespace quda
   template <typename Float, int nColor, typename DDArg, QudaReconstructType recon> struct WilsonCloverApply {
     template <bool distance_pc>
     WilsonCloverApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                      cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, double a,
-                      double alpha0, int t0, int parity, bool dagger, const int *comm_override,
-                      DistanceType<distance_pc>, TimeProfile &profile, double spatial_hopping,
-                      double spatial_wilson, double temporal_wilson);
+                      cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, real_t a,
+                      real_t alpha0, int t0, int parity, bool dagger, const int *comm_override,
+                      DistanceType<distance_pc>, TimeProfile &profile, real_t spatial_hopping,
+                      real_t spatial_wilson, real_t temporal_wilson);
   };
 
   template <typename Float, int nColor, typename DDArg, QudaReconstructType recon> struct WilsonCloverRHQApply {
     template <bool distance_pc>
     WilsonCloverRHQApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                         cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, double a,
-                         double alpha0, int t0, int parity, bool dagger, const int *comm_override,
-                         DistanceType<distance_pc>, TimeProfile &profile, double spatial_hopping,
-                         double spatial_wilson, double temporal_wilson);
-  };
+                         cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, real_t a,
+                         real_t alpha0, int t0, int parity, bool dagger, const int *comm_override,
+                         DistanceType<distance_pc>, TimeProfile &profile, real_t spatial_hopping,
+                         real_t spatial_wilson, real_t temporal_wilson);  };
 
   // Apply the distance preconditioned Wilson-clover operator
   // out(x) = M*in = a * A(x)^{-1} [ \sum_i U_i(x)in(x+\hat{i}) + U^\dagger_i(x-\hat{i})in(x-\hat{i})
@@ -31,7 +30,7 @@ namespace quda
   // with fwd(t)=\alpha(t+1)/\alpha(t), bwd(t)=\alpha(t+1)/\alpha(t), \alpha(t)=\cosh(\alpha_0*((t-t_0)%L_t-L_t/2))
   // Uses the kappa normalization for the Wilson operator.
   void ApplyWilsonCloverDistance(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                                 const GaugeField &U, const CloverField &A, double a, double alpha0, int t0,
+                                 const GaugeField &U, const CloverField &A, real_t a, real_t alpha0, int t0,
                                  cvector_ref<const ColorSpinorField> &x, int parity, bool dagger,
                                  const int *comm_override, TimeProfile &profile, double spatial_hopping,
                                  double spatial_wilson, double temporal_wilson)

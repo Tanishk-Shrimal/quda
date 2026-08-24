@@ -25,8 +25,7 @@ namespace quda {
     CloverArg(CloverField &clover, const GaugeField &f, double coeff_E, double coeff_B) :
       kernel_param(dim3(f.VolumeCB(), 2, 1)),
       clover(clover, 0),
-      f(f)
-    { 
+      f(f)    { 
       coeff[0] = static_cast<real>(coeff_B);
       coeff[1] = static_cast<real>(coeff_B);
       coeff[2] = static_cast<real>(coeff_B);

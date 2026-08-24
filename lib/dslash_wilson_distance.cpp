@@ -6,10 +6,9 @@ namespace quda
   template <typename Float, int nColor, typename DDArg, QudaReconstructType recon> struct WilsonApply {
     template <bool distance_pc>
     WilsonApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                cvector_ref<const ColorSpinorField> &x, const GaugeField &U, double a, double alpha0, int t0, int parity,
+                cvector_ref<const ColorSpinorField> &x, const GaugeField &U, real_t a, real_t alpha0, int t0, int parity,
                 bool dagger, const int *comm_override, std::integral_constant<bool, distance_pc>, TimeProfile &profile,
-                double spatial_hopping);
-  };
+                real_t spatial_hopping);  };
 
   // Apply the distance preconditioned Wilson operator
   // out(x) = M*in = - a*[ \sum_i U_i(x)in(x+\hat{i}) + U^\dagger_i(x-\hat{i})in(x-\hat{i})
@@ -17,10 +16,9 @@ namespace quda
   // with fwd(t)=\alpha(t+1)/\alpha(t), bwd(t)=\alpha(t+1)/\alpha(t), \alpha(t)=\cosh(\alpha_0*((t-t_0)%L_t-L_t/2))
   // Uses the a normalization for the Wilson operator.
   void ApplyWilsonDistance(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                           const GaugeField &U, double a, double alpha0, int t0, cvector_ref<const ColorSpinorField> &x,
+                           const GaugeField &U, real_t a, real_t alpha0, int t0, cvector_ref<const ColorSpinorField> &x,
                            int parity, bool dagger, const int *comm_override, TimeProfile &profile,
-                           double spatial_hopping)
-  {
+                           real_t spatial_hopping)  {
     if (in.Ndim() == 5) errorQuda("Unexpected nDim = 5");
     if constexpr (is_enabled<QUDA_WILSON_DSLASH>() && is_enabled_distance_precondition()) {
       auto dummy = DistanceType<true>();

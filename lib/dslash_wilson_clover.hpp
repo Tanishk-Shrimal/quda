@@ -72,11 +72,10 @@ namespace quda
   template <typename Float, int nColor, typename DDArg, QudaReconstructType recon> struct WilsonCloverApply {
     template <bool distance_pc>
     WilsonCloverApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                      cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, double a,
-                      double alpha0, int t0, int parity, bool dagger, const int *comm_override,
-                      DistanceType<distance_pc>, TimeProfile &profile, double spatial_hopping,
-                      double spatial_wilson, double temporal_wilson)
-    {
+                      cvector_ref<const ColorSpinorField> &x, const GaugeField &U, const CloverField &A, real_t a,
+                      real_t alpha0, int t0, int parity, bool dagger, const int *comm_override,
+                      DistanceType<distance_pc>, TimeProfile &profile, real_t spatial_hopping,
+                      real_t spatial_wilson, real_t temporal_wilson)    {
       constexpr int nDim = 4;
       auto halo = ColorSpinorField::create_comms_batch(in);
       WilsonCloverArg<Float, nColor, nDim, DDArg, recon, false, distance_pc, false> arg(

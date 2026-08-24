@@ -22,17 +22,17 @@ namespace quda
     const real b; /** chiral twist factor (twisted-clover only) */
 
     WilsonCloverArg(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                    const ColorSpinorField &halo, const GaugeField &U, const CloverField &A, double a, double b,
+                    const ColorSpinorField &halo, const GaugeField &U, const CloverField &A, real_t a, real_t b,
                     cvector_ref<const ColorSpinorField> &x, int parity, bool dagger, const int *comm_override,
-                    double alpha0 = 0.0, int t0 = -1, double spatial_hopping = 1.0,
-                    double spatial_wilson = 1.0, double temporal_wilson = 1.0) :
+                    real_t alpha0 = 0.0, int t0 = -1, real_t spatial_hopping = 1.0,
+                    real_t spatial_wilson = 1.0, real_t temporal_wilson = 1.0) :
       WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_, general_wilson_>(out, in, halo, U, a, x, parity, dagger,
                                                                                            comm_override, alpha0, t0,
                                                                                            spatial_hopping, spatial_wilson,
-                                                                                           temporal_wilson),
-      A(A, false),
-      a(a),
-      b(dagger ? -0.5 * b : 0.5 * b) // factor of 1/2 comes from clover normalization we need to correct for
+                                                                                           temporal_wilson),      A(A, false),
+      a(static_cast<real>(a)),
+      b(static_cast<real>(dagger ? -0.5 * b :
+                                   0.5 * b)) // factor of 1/2 comes from clover normalization we need to correct for
     {
       checkPrecision(U, A);
       checkLocation(U, A);

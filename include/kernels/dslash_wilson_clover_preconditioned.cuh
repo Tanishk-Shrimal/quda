@@ -21,16 +21,15 @@ namespace quda
     const real a; /** xpay scale factor */
 
     WilsonCloverArg(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                    const ColorSpinorField &halo, const GaugeField &U, const CloverField &A, double a,
+                    const ColorSpinorField &halo, const GaugeField &U, const CloverField &A, real_t a,
                     cvector_ref<const ColorSpinorField> &x, int parity, bool dagger, const int *comm_override,
-                    double alpha0 = 0.0, int t0 = -1, double spatial_hopping = 1.0,
-                    double spatial_wilson = 1.0, double temporal_wilson = 1.0) :
+                    real_t alpha0 = 0.0, int t0 = -1, real_t spatial_hopping = 1.0,
+                    real_t spatial_wilson = 1.0, real_t temporal_wilson = 1.0) :
       WilsonArg<Float, nColor, nDim, DDArg, reconstruct_, distance_pc_, general_wilson_>(out, in, halo, U, a, x, parity, dagger,
                                                                                            comm_override, alpha0, t0,
                                                                                            spatial_hopping, spatial_wilson,
-                                                                                           temporal_wilson),
-      A(A, dynamic_clover ? false : true), // if dynamic clover we don't want the inverse field
-      a(a)
+                                                                                           temporal_wilson),      A(A, dynamic_clover ? false : true), // if dynamic clover we don't want the inverse field
+      a(static_cast<real>(a))
     {
       checkPrecision(U, A);
       checkLocation(U, A);

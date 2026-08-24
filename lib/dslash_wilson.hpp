@@ -39,10 +39,9 @@ namespace quda
 
     template <bool distance_pc>
     WilsonApply(cvector_ref<ColorSpinorField> &out, cvector_ref<const ColorSpinorField> &in,
-                cvector_ref<const ColorSpinorField> &x, const GaugeField &U, double a, double alpha0, int t0,
+                cvector_ref<const ColorSpinorField> &x, const GaugeField &U, real_t a, real_t alpha0, int t0,
                 int parity, bool dagger, const int *comm_override, DistanceType<distance_pc>, TimeProfile &profile,
-                double spatial_hopping)
-    {
+                real_t spatial_hopping)    {
       constexpr int nDim = 4;
       auto halo = ColorSpinorField::create_comms_batch(in);
 
